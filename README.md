@@ -1,6 +1,6 @@
 # L4D2 Boomer Birth
 
-A SourceMod plugin for Left 4 Dead 2. When a female boomer dies, she gives birth to either a horde of little common infected or one little special infected. Everything she births is shrunk to 1/3 size by default. She never births a tank, and whatever she births never gives birth itself.
+A SourceMod plugin for Left 4 Dead 2. When any boomer dies (bot or player, male or female unless `l4d2_boomer_birth_female_only` is 1), it gives birth to either a horde of little common infected or one little special infected. Everything it births is shrunk to 1/3 size by default. It never births a tank, and whatever it births never gives birth itself.
 
 Each possible birth has its own percent chance, and the plugin picks one per death:
 
@@ -35,4 +35,5 @@ On first load, the plugin creates `cfg/sourcemod/l4d2_boomer_birth.cfg` with the
 | `l4d2_boomer_birth_chance_spitter` | `10` | 0 – 100 | Percent chance of a spitter. |
 | `l4d2_boomer_birth_chance_witch` | `5` | 0 – 100 | Percent chance of a witch. |
 | `l4d2_boomer_birth_chance_boomer` | `0` | 0 – 100 | Percent chance of a boomer. Off by default because scaling breaks the boomer model. |
+| `l4d2_boomer_birth_female_only` | `0` | 0 – 1 | Set it to 1 so only female boomers give birth. At 0, all boomers do. |
 | `l4d2_boomer_birth_debug` | `0` | 0 – 1 | Set it to 1 to print each birth to the server console. |

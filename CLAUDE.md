@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A single-file SourceMod plugin (`addons/sourcemod/scripting/l4d2_boomer_birth.sp`, laid out like the server's `addons/` tree) for a Left 4 Dead 2 dedicated server. When a female boomer ("boomette") dies, she gives birth to one randomly chosen outcome: either a horde of commons or a single special, shrunk with `m_flModelScale`. Depends on **left4dhooks** (`L4D2_SpawnSpecial`, `L4D2_SpawnWitch`).
+A single-file SourceMod plugin (`addons/sourcemod/scripting/l4d2_boomer_birth.sp`, laid out like the server's `addons/` tree) for a Left 4 Dead 2 dedicated server. When any boomer dies (male or female, bot or player), it gives birth to one randomly chosen outcome: either a horde of commons or a single special, shrunk with `m_flModelScale`. Depends on **left4dhooks** (`L4D2_SpawnSpecial`, `L4D2_SpawnWitch`).
 
 ## Build
 
@@ -20,7 +20,7 @@ There is no test suite. Testing happens in-game after `sm plugins reload l4d2_bo
 ## How it works
 
 - The outcomes live in the `Outcome` enum, with parallel arrays for each one's name, zombie class and default chance. Its chance cvar, `l4d2_boomer_birth_chance_<name>`, is created in a loop. To add an outcome, extend the enum and all three arrays. There's deliberately no tank outcome.
-- `player_death` → if the victim is a boomette that wasn't itself born, `RollOutcome` picks one outcome. Chances below a total of 100 leave room for "nothing"; above 100 they act as weights. A 0.2s `DataTimer` then carries the outcome and death position to `Timer_Birth`.
+- `player_death` → if the victim is a boomer that wasn't itself born (and is a boomette, when `l4d2_boomer_birth_female_only` is 1), `RollOutcome` picks one outcome. Chances below a total of 100 leave room for "nothing"; above 100 they act as weights. A 0.2s `DataTimer` then carries the outcome and death position to `Timer_Birth`.
 - Commons are created with `CreateEntityByName("infected")` on a 40-unit circle. The witch uses `L4D2_SpawnWitch` and specials use `L4D2_SpawnSpecial`.
 - Scale is applied **0.1s after spawning**. The game finishes initializing a special infected after `L4D2_SpawnSpecial` returns, so a value set immediately gets overwritten. Always check the returned index with `IsInfectedBot` before modifying it.
 - Born specials are tracked in `g_bBorn[client]` so they never give birth themselves. The flag is cleared on death and in `OnClientDisconnect`, because bot client slots get reused.

@@ -1,7 +1,8 @@
 /**
  * L4D2 Boomer Birth
  *
- * When a female boomer (boomette) dies, she "gives birth" to ONE of:
+ * When any boomer dies (bot or player; optionally only female boomers), it
+ * "gives birth" to ONE of:
  *   - a horde of little common infected, or
  *   - a single little special infected (jockey, hunter, smoker, charger,
  *     spitter, witch or boomer). Never a tank.
@@ -24,6 +25,7 @@
  *   l4d2_boomer_birth_chance_witch    "5"     % chance of a witch
  *   l4d2_boomer_birth_chance_boomer   "0"     % chance of a boomer (scaling
  *                                             breaks the boomer model)
+ *   l4d2_boomer_birth_female_only     "0"     1 = only female boomers give birth
  *   l4d2_boomer_birth_debug           "0"     1 = print births to the server console
  *
  * Requires: left4dhooks
@@ -82,14 +84,15 @@ ConVar g_cvChance[Outcome_Count];
 ConVar g_cvScale;
 ConVar g_cvCommonMin;
 ConVar g_cvCommonMax;
+ConVar g_cvFemaleOnly;
 ConVar g_cvDebug;
 
 public Plugin myinfo =
 {
     name        = "L4D2 Boomer Birth",
     author      = "",
-    description = "Female boomers give birth to little infected on death",
-    version     = "0.6",
+    description = "Boomers give birth to little infected on death",
+    version     = "0.7",
     url         = ""
 };
 
@@ -104,9 +107,9 @@ public void OnPluginStart()
     {
         FormatEx(name, sizeof(name), "l4d2_boomer_birth_chance_%s", g_sOutcomeName[i]);
         if (view_as<Outcome>(i) == Outcome_Common)
-            strcopy(desc, sizeof(desc), "Percent chance a dead female boomer births a horde of little common infected.");
+            strcopy(desc, sizeof(desc), "Percent chance a dead boomer births a horde of little common infected.");
         else
-            FormatEx(desc, sizeof(desc), "Percent chance a dead female boomer births a little %s.", g_sOutcomeName[i]);
+            FormatEx(desc, sizeof(desc), "Percent chance a dead boomer births a little %s.", g_sOutcomeName[i]);
         g_cvChance[i] = CreateConVar(name, g_sChanceDefault[i], desc, FCVAR_NOTIFY, true, 0.0, true, 100.0);
     }
 
@@ -116,6 +119,9 @@ public void OnPluginStart()
     g_cvCommonMax = CreateConVar("l4d2_boomer_birth_common_max", "8",
         "Most common infected in a birthed horde.",
         FCVAR_NOTIFY, true, 1.0, true, 30.0);
+    g_cvFemaleOnly = CreateConVar("l4d2_boomer_birth_female_only", "0",
+        "1 = only female boomers give birth, 0 = all boomers do.",
+        FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_cvDebug = CreateConVar("l4d2_boomer_birth_debug", "0",
         "1 = print what each boomer gives birth to in the server console.",
         FCVAR_NONE, true, 0.0, true, 1.0);
@@ -151,12 +157,15 @@ void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
         return;
     }
 
+    // Every boomer gives birth, bot or player; optionally only female ones
     if (GetEntProp(victim, Prop_Send, "m_zombieClass") != ZC_BOOMER) return;
 
-    // Only female boomers give birth
-    char model[PLATFORM_MAX_PATH];
-    GetClientModel(victim, model, sizeof(model));
-    if (StrContains(model, "boomette", false) == -1) return;
+    if (g_cvFemaleOnly.BoolValue)
+    {
+        char model[PLATFORM_MAX_PATH];
+        GetClientModel(victim, model, sizeof(model));
+        if (StrContains(model, "boomette", false) == -1) return;
+    }
 
     Outcome outcome = RollOutcome();
     if (outcome == Outcome_Count)
