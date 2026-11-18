@@ -4,7 +4,7 @@ A SourceMod plugin for Left 4 Dead 2. When any boomer dies (bot or player, male 
 
 Each possible birth has its own percent chance, and the plugin picks one per death:
 
-- If the chances add up to less than 100, the rest is the chance that nothing is born. With the defaults they add up to exactly 100.
+- If the chances add up to less than 100, the rest is the chance that nothing is born. With the defaults they add up to 79, so 21% of deaths produce nothing.
 - If they add up to more than 100, they act as relative weights.
 - Setting every chance to 0 turns the plugin off.
 
@@ -25,16 +25,22 @@ On first load, the plugin creates `cfg/sourcemod/l4d2_boomer_birth.cfg` with the
 | ConVar | Default | Range | Description |
 |---|---|---|---|
 | `l4d2_boomer_birth_scale` | `0.5` | 0.05 – 2.0 | Model scale for everything born. 1.0 is normal size. |
-| `l4d2_boomer_birth_scale_health` | `1` | 0 – 1 | Set it to 1 to multiply the health of everything born by the scale, so at 0.5 a charger has half its normal health. At 0, health is left at the game default. |
+| `l4d2_boomer_birth_scale_health` | `1` | 0 – 1 | Set it to 1 to multiply the health of everything born by the scale, so at 0.5 a hunter has half its normal health. At 0, health is left at the game default. |
 | `l4d2_boomer_birth_chance_common` | `35` | 0 – 100 | Percent chance of a horde of common infected. |
 | `l4d2_boomer_birth_common_min` | `4` | 1 – 30 | Fewest common infected in a horde. |
 | `l4d2_boomer_birth_common_max` | `8` | 1 – 30 | Most common infected in a horde. |
 | `l4d2_boomer_birth_chance_jockey` | `15` | 0 – 100 | Percent chance of a jockey. |
 | `l4d2_boomer_birth_chance_hunter` | `12` | 0 – 100 | Percent chance of a hunter. |
 | `l4d2_boomer_birth_chance_smoker` | `12` | 0 – 100 | Percent chance of a smoker. |
-| `l4d2_boomer_birth_chance_charger` | `11` | 0 – 100 | Percent chance of a charger. |
-| `l4d2_boomer_birth_chance_spitter` | `10` | 0 – 100 | Percent chance of a spitter. |
 | `l4d2_boomer_birth_chance_witch` | `5` | 0 – 100 | Percent chance of a witch. |
-| `l4d2_boomer_birth_chance_boomer` | `0` | 0 – 100 | Percent chance of a boomer. Off by default because scaling breaks the boomer model. |
 | `l4d2_boomer_birth_female_only` | `0` | 0 – 1 | Set it to 1 so only female boomers give birth. At 0, all boomers do. |
 | `l4d2_boomer_birth_debug` | `0` | 0 – 1 | Set it to 1 to print each birth to the server console, including the scale and HP each spawn starts with. |
+
+## Infected that are never born
+
+These can't be born at all. They have no chance cvar and aren't in the roll.
+
+- **Tank.**
+- **Boomer:** setting `m_flModelScale` on a boomer only scales its stomach, not its main model.
+- **Charger:** a charger born from a boomer is immortal.
+- **Spitter:** like the boomer, scaling only shrinks its stomach, not its main model.
