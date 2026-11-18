@@ -2,6 +2,14 @@
 
 A SourceMod plugin for Left 4 Dead 2. When any boomer dies (bot or player, male or female unless `l4d2_boomer_birth_female_only` is 1), it gives birth to either a horde of little common infected or one little special infected. Everything it births is shrunk to half size by default, and its health is scaled by the same amount. It never births a tank, and whatever it births never gives birth itself.
 
+
+Every birth is announced in chat, in the same style as the Killing Floor perks plugin. Set `l4d2_boomer_birth_announce` to 0 to turn this off.
+
+- **Boomer:** "The boomer birthed a hunter through his bussy." or "The boomer birthed 6 commons through his bussy."
+- **Boomette:** "The boomette aborted a jockey!" or "The boomette aborted 5 commons!"
+
+Nothing is announced when a death births nothing or the spawn fails.
+
 Each possible birth has its own percent chance, and the plugin picks one per death:
 
 - If the chances add up to less than 100, the rest is the chance that nothing is born. With the defaults they add up to 79, so 21% of deaths produce nothing.
@@ -34,6 +42,7 @@ On first load, the plugin creates `cfg/sourcemod/l4d2_boomer_birth.cfg` with the
 | `l4d2_boomer_birth_chance_smoker` | `12` | 0 – 100 | Percent chance of a smoker. |
 | `l4d2_boomer_birth_chance_witch` | `5` | 0 – 100 | Percent chance of a witch. |
 | `l4d2_boomer_birth_female_only` | `0` | 0 – 1 | Set it to 1 so only female boomers give birth. At 0, all boomers do. |
+| `l4d2_boomer_birth_announce` | `1` | 0 – 1 | Set it to 1 to announce each birth in chat. At 0, births are silent. |
 | `l4d2_boomer_birth_debug` | `0` | 0 – 1 | Set it to 1 to print each birth to the server console, including the scale and HP each spawn starts with. |
 
 ## Infected that are never born

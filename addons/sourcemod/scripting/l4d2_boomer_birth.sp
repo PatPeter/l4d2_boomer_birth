@@ -7,6 +7,9 @@
  *   - a single little special infected (jockey, hunter, smoker or witch).
  * Tanks, chargers, boomers and spitters are never born (see "Not born" below).
  * Everything born is shrunk with m_flModelScale (default half size).
+ * Each birth is announced in chat (l4d2_boomer_birth_announce), e.g. "The boomer birthed a hunter through
+ * his bussy." or
+ * "The boomette aborted 6 commons!".
  *
  * Each outcome has a percent chance. If the chances add up to less than 100,
  * the remainder is the chance that nothing is born; if they add up to more,
@@ -23,6 +26,7 @@
  *   l4d2_boomer_birth_chance_smoker   "12"    % chance of a smoker
  *   l4d2_boomer_birth_chance_witch    "5"     % chance of a witch
  *   l4d2_boomer_birth_female_only     "0"     1 = only female boomers give birth
+ *   l4d2_boomer_birth_announce        "1"     1 = announce each birth in chat
  *   l4d2_boomer_birth_debug           "0"     1 = print births to the server console
  *
  * Not born (deliberately left out of the outcomes and ConVars):
@@ -44,6 +48,9 @@
 #pragma newdecls required
 
 #define TEAM_INFECTED 3
+
+// Same colour scheme as l4d2_kf_perks: \x04 green, \x05 olive, \x01 default
+#define CHAT_TAG "\x04[Boomer Birth]\x01"
 
 #define ZC_SMOKER  1
 #define ZC_BOOMER  2
@@ -88,6 +95,7 @@ ConVar g_cvScaleHealth;
 ConVar g_cvCommonMin;
 ConVar g_cvCommonMax;
 ConVar g_cvFemaleOnly;
+ConVar g_cvAnnounce;
 ConVar g_cvDebug;
 
 public Plugin myinfo =
@@ -95,7 +103,7 @@ public Plugin myinfo =
     name        = "L4D2 Boomer Birth",
     author      = "",
     description = "Boomers give birth to little infected on death",
-    version     = "0.9",
+    version     = "1.0",
     url         = ""
 };
 
@@ -127,6 +135,9 @@ public void OnPluginStart()
         FCVAR_NOTIFY, true, 1.0, true, 30.0);
     g_cvFemaleOnly = CreateConVar("l4d2_boomer_birth_female_only", "0",
         "1 = only female boomers give birth, 0 = all boomers do.",
+        FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_cvAnnounce = CreateConVar("l4d2_boomer_birth_announce", "1",
+        "1 = announce each birth in chat, 0 = stay quiet.",
         FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_cvDebug = CreateConVar("l4d2_boomer_birth_debug", "0",
         "1 = print what each boomer gives birth to in the server console.",
@@ -166,12 +177,8 @@ void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
     // Every boomer gives birth, bot or player; optionally only female ones
     if (GetEntProp(victim, Prop_Send, "m_zombieClass") != ZC_BOOMER) return;
 
-    if (g_cvFemaleOnly.BoolValue)
-    {
-        char model[PLATFORM_MAX_PATH];
-        GetClientModel(victim, model, sizeof(model));
-        if (StrContains(model, "boomette", false) == -1) return;
-    }
+    bool female = IsBoomette(victim);
+    if (g_cvFemaleOnly.BoolValue && !female) return;
 
     Outcome outcome = RollOutcome();
     if (outcome == Outcome_Count)
@@ -187,6 +194,7 @@ void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
     DataPack dp;
     CreateDataTimer(0.2, Timer_Birth, dp, TIMER_FLAG_NO_MAPCHANGE);
     dp.WriteCell(outcome);
+    dp.WriteCell(female);
     dp.WriteFloat(pos[0]);
     dp.WriteFloat(pos[1]);
     dp.WriteFloat(pos[2]);
@@ -217,6 +225,7 @@ Action Timer_Birth(Handle timer, DataPack dp)
 {
     dp.Reset();
     Outcome outcome = dp.ReadCell();
+    bool female = dp.ReadCell();
     float origin[3];
     origin[0] = dp.ReadFloat();
     origin[1] = dp.ReadFloat();
@@ -224,20 +233,63 @@ Action Timer_Birth(Handle timer, DataPack dp)
 
     switch (outcome)
     {
-        case Outcome_Common: SpawnCommonHorde(origin);
-        case Outcome_Witch:  SpawnLittleWitch(origin);
-        default:             SpawnLittleSpecial(g_iOutcomeClass[outcome], origin);
+        case Outcome_Common:
+        {
+            int count = SpawnCommonHorde(origin);
+            if (count > 0) AnnounceCommons(female, count);
+        }
+        case Outcome_Witch:
+        {
+            if (SpawnLittleWitch(origin)) AnnounceSpecial(female, outcome);
+        }
+        default:
+        {
+            if (SpawnLittleSpecial(g_iOutcomeClass[outcome], origin)) AnnounceSpecial(female, outcome);
+        }
     }
     return Plugin_Stop;
 }
 
-void SpawnCommonHorde(const float origin[3])
+bool IsBoomette(int client)
+{
+    char model[PLATFORM_MAX_PATH];
+    GetClientModel(client, model, sizeof(model));
+    return StrContains(model, "boomette", false) != -1;
+}
+
+// "The boomer birthed a hunter through his bussy." / "The boomette aborted a hunter!"
+void AnnounceSpecial(bool female, Outcome outcome)
+{
+    if (!g_cvAnnounce.BoolValue) return;
+    if (female)
+        PrintToChatAll("%s The boomette aborted a \x05%s\x01!", CHAT_TAG, g_sOutcomeName[outcome]);
+    else
+        PrintToChatAll("%s The boomer birthed a \x05%s\x01 through his bussy.", CHAT_TAG, g_sOutcomeName[outcome]);
+}
+
+// "The boomer birthed 6 commons through his bussy." / "The boomette aborted 6 commons!"
+void AnnounceCommons(bool female, int count)
+{
+    if (!g_cvAnnounce.BoolValue) return;
+    char noun[16];
+    strcopy(noun, sizeof(noun), count == 1 ? "common" : "commons");
+    if (female)
+        PrintToChatAll("%s The boomette aborted \x04%d\x01 \x05%s\x01!", CHAT_TAG, count, noun);
+    else
+        PrintToChatAll("%s The boomer birthed \x04%d\x01 \x05%s\x01 through his bussy.", CHAT_TAG, count, noun);
+}
+
+/**
+ * Returns how many commons were actually created.
+ */
+int SpawnCommonHorde(const float origin[3])
 {
     int min = g_cvCommonMin.IntValue;
     int max = g_cvCommonMax.IntValue;
     if (max < min) max = min;
     int count = GetRandomInt(min, max);
 
+    int spawned = 0;
     float step = 360.0 / float(count);
     for (int i = 0; i < count; i++)
     {
@@ -257,22 +309,25 @@ void SpawnCommonHorde(const float origin[3])
         DispatchSpawn(common);
         ActivateEntity(common);
         CreateTimer(0.1, Timer_ScaleEntity, EntIndexToEntRef(common), TIMER_FLAG_NO_MAPCHANGE);
+        spawned++;
     }
-    DebugMsg("Spawned %d commons.", count);
+    DebugMsg("Spawned %d of %d commons.", spawned, count);
+    return spawned;
 }
 
-void SpawnLittleWitch(const float origin[3])
+bool SpawnLittleWitch(const float origin[3])
 {
     float ang[3];
     ang[1] = GetRandomFloat(0.0, 360.0);
     int witch = L4D2_SpawnWitch(origin, ang);
     DebugMsg("L4D2_SpawnWitch returned %d", witch);
-    if (witch <= MaxClients || !IsValidEntity(witch)) return;
+    if (witch <= MaxClients || !IsValidEntity(witch)) return false;
 
     CreateTimer(0.1, Timer_ScaleEntity, EntIndexToEntRef(witch), TIMER_FLAG_NO_MAPCHANGE);
+    return true;
 }
 
-void SpawnLittleSpecial(int zombieClass, const float origin[3])
+bool SpawnLittleSpecial(int zombieClass, const float origin[3])
 {
     float ang[3];
     int special = L4D2_SpawnSpecial(zombieClass, origin, ang);
@@ -282,7 +337,7 @@ void SpawnLittleSpecial(int zombieClass, const float origin[3])
     if (!IsInfectedBot(special, zombieClass))
     {
         DebugMsg("Index %d is not a class %d bot, skipping.", special, zombieClass);
-        return;
+        return false;
     }
 
     g_bBorn[special] = true;
@@ -290,6 +345,7 @@ void SpawnLittleSpecial(int zombieClass, const float origin[3])
     // The game finishes setting up a new special infected after the spawn call
     // returns, so apply the scale a moment later or it gets overwritten.
     CreateTimer(0.1, Timer_ScaleSpecial, GetClientUserId(special), TIMER_FLAG_NO_MAPCHANGE);
+    return true;
 }
 
 bool IsInfectedBot(int client, int zombieClass)
