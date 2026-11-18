@@ -1,1 +1,2 @@
-build/
+# Compiled plugins (built by build.sh)
+*.smx

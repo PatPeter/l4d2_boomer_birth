@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A single-file SourceMod plugin (`l4d2_boomer_birth.sp`) for a Left 4 Dead 2 dedicated server. When a female boomer ("boomette") dies, it spawns bot boomers ("minis") around the death spot. Depends on **left4dhooks** (`L4D2_SpawnSpecial`).
+A single-file SourceMod plugin (`addons/sourcemod/scripting/l4d2_boomer_birth.sp`, laid out like the server's `addons/` tree) for a Left 4 Dead 2 dedicated server. When a female boomer ("boomette") dies, it spawns bot boomers ("minis") around the death spot. Depends on **left4dhooks** (`L4D2_SpawnSpecial`).
 
 ## Build
 
 ```sh
-./build.sh --no-push   # compile only, into build/ (gitignored)
+./build.sh --no-push   # compile only, into addons/sourcemod/plugins/ (*.smx is gitignored)
 ./build.sh             # compile and install into the server's plugins/
 ```
 
