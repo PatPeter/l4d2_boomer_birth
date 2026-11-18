@@ -1,16 +1,16 @@
 /**
- * Mini Boomer Split
+ * L4D2 Boomer Birth
  *
  * When a female boomer (boomette) dies, spawn bot boomers ("minis").
  * Minis can be either gender; they are tracked per client and never split again.
  *
- * ConVars (saved in cfg/sourcemod/mini_boomer_split.cfg):
- *   l4d2_mini_boomer_count   "3"    Minis per split, 0-10 (0 = disabled)
- *   l4d2_mini_boomer_health  "13"   Health given to each mini
- *   l4d2_mini_boomer_scale   "1.0"  Model scale for minis (1.0 = don't touch).
+ * ConVars (saved in cfg/sourcemod/l4d2_boomer_birth.cfg):
+ *   l4d2_boomer_birth_count   "3"    Minis per split, 0-10 (0 = disabled)
+ *   l4d2_boomer_birth_health  "13"   Health given to each mini
+ *   l4d2_boomer_birth_scale   "1.0"  Model scale for minis (1.0 = don't touch).
  *                                   EXPERIMENTAL: scaling player models in L4D2
  *                                   is unreliable and can break the boomer's model.
- *   l4d2_mini_boomer_debug   "0"    1 = print spawn/health info to the server console
+ *   l4d2_boomer_birth_debug   "0"    1 = print spawn/health info to the server console
  *
  * Requires: left4dhooks
  */
@@ -34,30 +34,30 @@ ConVar g_cvDebug;
 
 public Plugin myinfo =
 {
-    name        = "Mini Boomer Split",
+    name        = "L4D2 Boomer Birth",
     author      = "",
     description = "Female boomers split into mini boomers on death",
-    version     = "0.4",
+    version     = "0.5",
     url         = ""
 };
 
 public void OnPluginStart()
 {
-    g_cvMiniCount = CreateConVar("l4d2_mini_boomer_count", "3",
+    g_cvMiniCount = CreateConVar("l4d2_boomer_birth_count", "3",
         "Number of mini boomers spawned when a female boomer dies (0 = disabled).",
         FCVAR_NOTIFY, true, 0.0, true, 10.0);
-    g_cvMiniHealth = CreateConVar("l4d2_mini_boomer_health", "13",
+    g_cvMiniHealth = CreateConVar("l4d2_boomer_birth_health", "13",
         "Health given to each mini boomer.",
         FCVAR_NOTIFY, true, 1.0);
-    g_cvMiniScale = CreateConVar("l4d2_mini_boomer_scale", "1.0",
+    g_cvMiniScale = CreateConVar("l4d2_boomer_birth_scale", "1.0",
         "Model scale for mini boomers (1.0 = leave unchanged). Experimental.",
         FCVAR_NOTIFY, true, 0.05, true, 2.0);
-    g_cvDebug = CreateConVar("l4d2_mini_boomer_debug", "0",
+    g_cvDebug = CreateConVar("l4d2_boomer_birth_debug", "0",
         "1 = print mini boomer spawn and health info to the server console.",
         FCVAR_NONE, true, 0.0, true, 1.0);
 
-    // Creates cfg/sourcemod/mini_boomer_split.cfg on first load
-    AutoExecConfig(true, "mini_boomer_split");
+    // Creates cfg/sourcemod/l4d2_boomer_birth.cfg on first load
+    AutoExecConfig(true, "l4d2_boomer_birth");
 
     HookEvent("player_death", Event_PlayerDeath);
 }
@@ -72,7 +72,7 @@ void DebugMsg(const char[] format, any ...)
     if (!g_cvDebug.BoolValue) return;
     char buffer[256];
     VFormat(buffer, sizeof(buffer), format, 2);
-    PrintToServer("[MiniBoomer] %s", buffer);
+    PrintToServer("[BoomerBirth] %s", buffer);
 }
 
 bool IsBoomerBot(int client)
