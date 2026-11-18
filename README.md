@@ -1,6 +1,12 @@
 # L4D2 Boomer Birth
 
-A SourceMod plugin for Left 4 Dead 2. When a female boomer dies, she splits into several mini boomers. Minis can be either gender, and they never split again.
+A SourceMod plugin for Left 4 Dead 2. When a female boomer dies, she gives birth to either a horde of little common infected or one little special infected. Everything she births is shrunk to 1/3 size by default. She never births a tank, and whatever she births never gives birth itself.
+
+Each possible birth has its own percent chance, and the plugin picks one per death:
+
+- If the chances add up to less than 100, the rest is the chance that nothing is born. With the defaults they add up to exactly 100.
+- If they add up to more than 100, they act as relative weights.
+- Setting every chance to 0 turns the plugin off.
 
 ## Requirements
 
@@ -18,7 +24,15 @@ On first load, the plugin creates `cfg/sourcemod/l4d2_boomer_birth.cfg` with the
 
 | ConVar | Default | Range | Description |
 |---|---|---|---|
-| `l4d2_boomer_birth_count` | `3` | 0 – 10 | How many mini boomers spawn when a female boomer dies. Set it to 0 to turn the plugin off. |
-| `l4d2_boomer_birth_health` | `13` | ≥ 1 | Health of each mini boomer. |
-| `l4d2_boomer_birth_scale` | `1.0` | 0.05 – 2.0 | Model scale for mini boomers. 1.0 keeps the normal size. Experimental: scaling can distort the boomer model. |
-| `l4d2_boomer_birth_debug` | `0` | 0 – 1 | Set it to 1 to print each mini boomer's spawn and health info to the server console. |
+| `l4d2_boomer_birth_scale` | `0.33` | 0.05 – 2.0 | Model scale for everything born. 1.0 is normal size. |
+| `l4d2_boomer_birth_chance_common` | `35` | 0 – 100 | Percent chance of a horde of common infected. |
+| `l4d2_boomer_birth_common_min` | `4` | 1 – 30 | Fewest common infected in a horde. |
+| `l4d2_boomer_birth_common_max` | `8` | 1 – 30 | Most common infected in a horde. |
+| `l4d2_boomer_birth_chance_jockey` | `15` | 0 – 100 | Percent chance of a jockey. |
+| `l4d2_boomer_birth_chance_hunter` | `12` | 0 – 100 | Percent chance of a hunter. |
+| `l4d2_boomer_birth_chance_smoker` | `12` | 0 – 100 | Percent chance of a smoker. |
+| `l4d2_boomer_birth_chance_charger` | `11` | 0 – 100 | Percent chance of a charger. |
+| `l4d2_boomer_birth_chance_spitter` | `10` | 0 – 100 | Percent chance of a spitter. |
+| `l4d2_boomer_birth_chance_witch` | `5` | 0 – 100 | Percent chance of a witch. |
+| `l4d2_boomer_birth_chance_boomer` | `0` | 0 – 100 | Percent chance of a boomer. Off by default because scaling breaks the boomer model. |
+| `l4d2_boomer_birth_debug` | `0` | 0 – 1 | Set it to 1 to print each birth to the server console. |

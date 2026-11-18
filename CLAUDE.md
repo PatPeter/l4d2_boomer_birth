@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A single-file SourceMod plugin (`addons/sourcemod/scripting/l4d2_boomer_birth.sp`, laid out like the server's `addons/` tree) for a Left 4 Dead 2 dedicated server. When a female boomer ("boomette") dies, it spawns bot boomers ("minis") around the death spot. Depends on **left4dhooks** (`L4D2_SpawnSpecial`).
+A single-file SourceMod plugin (`addons/sourcemod/scripting/l4d2_boomer_birth.sp`, laid out like the server's `addons/` tree) for a Left 4 Dead 2 dedicated server. When a female boomer ("boomette") dies, she gives birth to one randomly chosen outcome: either a horde of commons or a single special, shrunk with `m_flModelScale`. Depends on **left4dhooks** (`L4D2_SpawnSpecial`, `L4D2_SpawnWitch`).
 
 ## Build
 
@@ -15,15 +15,16 @@ A single-file SourceMod plugin (`addons/sourcemod/scripting/l4d2_boomer_birth.sp
 
 `build.sh` uses the SourceMod compiler and includes (including `left4dhooks.inc`) from the local L4D2 server at `~/left4dead2/left4dead2/addons/sourcemod`, which `SERVER_SM` overrides. It chooses `spcomp` or `spcomp64` to match `srcds_linux`; the server is currently 32-bit. A plain `./build.sh` installs into the live server, so use `--no-push` just to check that it compiles.
 
-There is no test suite. Testing happens in-game after `sm plugins reload l4d2_boomer_birth`: set `l4d2_boomer_birth_debug 1` to log spawn and health details to the server console.
+There is no test suite. Testing happens in-game after `sm plugins reload l4d2_boomer_birth`: set `l4d2_boomer_birth_debug 1` to log each roll and spawn to the server console.
 
 ## How it works
 
-- `player_death` → if the victim is a boomette that isn't a mini, a 0.2s `DataTimer` carries the death position to `Timer_SpawnMinis`. That function spawns `l4d2_boomer_birth_count` boomers spaced evenly on a 40-unit circle.
-- Minis are tracked in `g_bMini[client]`. A mini never splits again, whatever its gender. The flag is cleared on death and in `OnClientDisconnect`, because bot client slots get reused.
-- Health and scale are applied in `Timer_ApplyMini`, **0.1s after spawning**. The game finishes initializing a special infected after `L4D2_SpawnSpecial` returns, so values set immediately get overwritten. Always check the returned index with `IsBoomerBot` before modifying it.
-- Don't write `m_iMaxHealth`. Earlier versions did, and minis ended up with huge health.
-- `m_flModelScale` (`l4d2_boomer_birth_scale`) is experimental and can distort the boomer model. The default of 1.0 leaves it unchanged.
+- The outcomes live in the `Outcome` enum, with parallel arrays for each one's name, zombie class and default chance. Its chance cvar, `l4d2_boomer_birth_chance_<name>`, is created in a loop. To add an outcome, extend the enum and all three arrays. There's deliberately no tank outcome.
+- `player_death` → if the victim is a boomette that wasn't itself born, `RollOutcome` picks one outcome. Chances below a total of 100 leave room for "nothing"; above 100 they act as weights. A 0.2s `DataTimer` then carries the outcome and death position to `Timer_Birth`.
+- Commons are created with `CreateEntityByName("infected")` on a 40-unit circle. The witch uses `L4D2_SpawnWitch` and specials use `L4D2_SpawnSpecial`.
+- Scale is applied **0.1s after spawning**. The game finishes initializing a special infected after `L4D2_SpawnSpecial` returns, so a value set immediately gets overwritten. Always check the returned index with `IsInfectedBot` before modifying it.
+- Born specials are tracked in `g_bBorn[client]` so they never give birth themselves. The flag is cleared on death and in `OnClientDisconnect`, because bot client slots get reused.
+- Scaling works on commons, the jockey and the witch, which is what `l4d_scale` (AlliedModders) does. It breaks the boomer model, so the boomer chance defaults to 0. Don't write `m_iMaxHealth`: an earlier version did, and the spawns ended up with huge health.
 
 ## Conventions
 

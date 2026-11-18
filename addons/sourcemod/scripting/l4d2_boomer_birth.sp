@@ -1,16 +1,30 @@
 /**
  * L4D2 Boomer Birth
  *
- * When a female boomer (boomette) dies, spawn bot boomers ("minis").
- * Minis can be either gender; they are tracked per client and never split again.
+ * When a female boomer (boomette) dies, she "gives birth" to ONE of:
+ *   - a horde of little common infected, or
+ *   - a single little special infected (jockey, hunter, smoker, charger,
+ *     spitter, witch or boomer). Never a tank.
+ * Everything born is shrunk with m_flModelScale (default 1/3 size).
+ *
+ * Each outcome has a percent chance. If the chances add up to less than 100,
+ * the remainder is the chance that nothing is born; if they add up to more,
+ * they are treated as relative weights. Babies never give birth themselves.
  *
  * ConVars (saved in cfg/sourcemod/l4d2_boomer_birth.cfg):
- *   l4d2_boomer_birth_count   "3"    Minis per split, 0-10 (0 = disabled)
- *   l4d2_boomer_birth_health  "13"   Health given to each mini
- *   l4d2_boomer_birth_scale   "1.0"  Model scale for minis (1.0 = don't touch).
- *                                   EXPERIMENTAL: scaling player models in L4D2
- *                                   is unreliable and can break the boomer's model.
- *   l4d2_boomer_birth_debug   "0"    1 = print spawn/health info to the server console
+ *   l4d2_boomer_birth_scale           "0.33"  Model scale for everything born
+ *   l4d2_boomer_birth_chance_common   "35"    % chance of a horde of commons
+ *   l4d2_boomer_birth_common_min      "4"     Fewest commons in a horde
+ *   l4d2_boomer_birth_common_max      "8"     Most commons in a horde
+ *   l4d2_boomer_birth_chance_jockey   "15"    % chance of a jockey
+ *   l4d2_boomer_birth_chance_hunter   "12"    % chance of a hunter
+ *   l4d2_boomer_birth_chance_smoker   "12"    % chance of a smoker
+ *   l4d2_boomer_birth_chance_charger  "11"    % chance of a charger
+ *   l4d2_boomer_birth_chance_spitter  "10"    % chance of a spitter
+ *   l4d2_boomer_birth_chance_witch    "5"     % chance of a witch
+ *   l4d2_boomer_birth_chance_boomer   "0"     % chance of a boomer (scaling
+ *                                             breaks the boomer model)
+ *   l4d2_boomer_birth_debug           "0"     1 = print births to the server console
  *
  * Requires: left4dhooks
  */
@@ -23,37 +37,87 @@
 #pragma newdecls required
 
 #define TEAM_INFECTED 3
-#define ZC_BOOMER     2
 
-bool g_bMini[MAXPLAYERS + 1];
+#define ZC_SMOKER  1
+#define ZC_BOOMER  2
+#define ZC_HUNTER  3
+#define ZC_SPITTER 4
+#define ZC_JOCKEY  5
+#define ZC_CHARGER 6
 
-ConVar g_cvMiniCount;
-ConVar g_cvMiniHealth;
-ConVar g_cvMiniScale;
+// Possible outcomes of a birth. Order is the order the roll walks through.
+enum Outcome
+{
+    Outcome_Common = 0,
+    Outcome_Jockey,
+    Outcome_Hunter,
+    Outcome_Smoker,
+    Outcome_Charger,
+    Outcome_Spitter,
+    Outcome_Witch,
+    Outcome_Boomer,
+    Outcome_Count
+}
+
+static const char g_sOutcomeName[Outcome_Count][] =
+{
+    "common", "jockey", "hunter", "smoker", "charger", "spitter", "witch", "boomer"
+};
+
+// zombieClass for outcomes spawned with L4D2_SpawnSpecial (0 = not a special)
+static const int g_iOutcomeClass[Outcome_Count] =
+{
+    0, ZC_JOCKEY, ZC_HUNTER, ZC_SMOKER, ZC_CHARGER, ZC_SPITTER, 0, ZC_BOOMER
+};
+
+static const char g_sChanceDefault[Outcome_Count][] =
+{
+    "35", "15", "12", "12", "11", "10", "5", "0"
+};
+
+// Specials this plugin spawned; they never give birth
+bool g_bBorn[MAXPLAYERS + 1];
+
+ConVar g_cvChance[Outcome_Count];
+ConVar g_cvScale;
+ConVar g_cvCommonMin;
+ConVar g_cvCommonMax;
 ConVar g_cvDebug;
 
 public Plugin myinfo =
 {
     name        = "L4D2 Boomer Birth",
     author      = "",
-    description = "Female boomers split into mini boomers on death",
-    version     = "0.5",
+    description = "Female boomers give birth to little infected on death",
+    version     = "0.6",
     url         = ""
 };
 
 public void OnPluginStart()
 {
-    g_cvMiniCount = CreateConVar("l4d2_boomer_birth_count", "3",
-        "Number of mini boomers spawned when a female boomer dies (0 = disabled).",
-        FCVAR_NOTIFY, true, 0.0, true, 10.0);
-    g_cvMiniHealth = CreateConVar("l4d2_boomer_birth_health", "13",
-        "Health given to each mini boomer.",
-        FCVAR_NOTIFY, true, 1.0);
-    g_cvMiniScale = CreateConVar("l4d2_boomer_birth_scale", "1.0",
-        "Model scale for mini boomers (1.0 = leave unchanged). Experimental.",
+    g_cvScale = CreateConVar("l4d2_boomer_birth_scale", "0.33",
+        "Model scale for everything a boomer gives birth to (1.0 = normal size).",
         FCVAR_NOTIFY, true, 0.05, true, 2.0);
+
+    char name[64], desc[128];
+    for (int i = 0; i < view_as<int>(Outcome_Count); i++)
+    {
+        FormatEx(name, sizeof(name), "l4d2_boomer_birth_chance_%s", g_sOutcomeName[i]);
+        if (view_as<Outcome>(i) == Outcome_Common)
+            strcopy(desc, sizeof(desc), "Percent chance a dead female boomer births a horde of little common infected.");
+        else
+            FormatEx(desc, sizeof(desc), "Percent chance a dead female boomer births a little %s.", g_sOutcomeName[i]);
+        g_cvChance[i] = CreateConVar(name, g_sChanceDefault[i], desc, FCVAR_NOTIFY, true, 0.0, true, 100.0);
+    }
+
+    g_cvCommonMin = CreateConVar("l4d2_boomer_birth_common_min", "4",
+        "Fewest common infected in a birthed horde.",
+        FCVAR_NOTIFY, true, 1.0, true, 30.0);
+    g_cvCommonMax = CreateConVar("l4d2_boomer_birth_common_max", "8",
+        "Most common infected in a birthed horde.",
+        FCVAR_NOTIFY, true, 1.0, true, 30.0);
     g_cvDebug = CreateConVar("l4d2_boomer_birth_debug", "0",
-        "1 = print mini boomer spawn and health info to the server console.",
+        "1 = print what each boomer gives birth to in the server console.",
         FCVAR_NONE, true, 0.0, true, 1.0);
 
     // Creates cfg/sourcemod/l4d2_boomer_birth.cfg on first load
@@ -64,7 +128,7 @@ public void OnPluginStart()
 
 public void OnClientDisconnect(int client)
 {
-    g_bMini[client] = false;   // bot slots get reused, so never leave a stale flag
+    g_bBorn[client] = false;   // bot slots get reused, so never leave a stale flag
 }
 
 void DebugMsg(const char[] format, any ...)
@@ -75,118 +139,169 @@ void DebugMsg(const char[] format, any ...)
     PrintToServer("[BoomerBirth] %s", buffer);
 }
 
-bool IsBoomerBot(int client)
-{
-    return client > 0 && client <= MaxClients
-        && IsClientInGame(client)
-        && IsFakeClient(client)
-        && GetClientTeam(client) == TEAM_INFECTED
-        && GetEntProp(client, Prop_Send, "m_zombieClass") == ZC_BOOMER;
-}
-
 void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
     int victim = GetClientOfUserId(event.GetInt("userid"));
     if (victim <= 0 || !IsClientInGame(victim)) return;
     if (GetClientTeam(victim) != TEAM_INFECTED) return;
-    if (GetEntProp(victim, Prop_Send, "m_zombieClass") != ZC_BOOMER) return;
 
-    if (g_bMini[victim])       // a mini died: no children
+    if (g_bBorn[victim])       // a baby died: no birth
     {
-        g_bMini[victim] = false;
-        DebugMsg("Mini %N died, no split.", victim);
+        g_bBorn[victim] = false;
         return;
     }
 
-    // Only female boomers split
+    if (GetEntProp(victim, Prop_Send, "m_zombieClass") != ZC_BOOMER) return;
+
+    // Only female boomers give birth
     char model[PLATFORM_MAX_PATH];
     GetClientModel(victim, model, sizeof(model));
     if (StrContains(model, "boomette", false) == -1) return;
 
-    if (g_cvMiniCount.IntValue <= 0) return;
+    Outcome outcome = RollOutcome();
+    if (outcome == Outcome_Count)
+    {
+        DebugMsg("%N died, rolled nothing.", victim);
+        return;
+    }
+    DebugMsg("%N died, rolled %s.", victim, g_sOutcomeName[outcome]);
 
     float pos[3];
     GetClientAbsOrigin(victim, pos);
 
     DataPack dp;
-    CreateDataTimer(0.2, Timer_SpawnMinis, dp, TIMER_FLAG_NO_MAPCHANGE);
+    CreateDataTimer(0.2, Timer_Birth, dp, TIMER_FLAG_NO_MAPCHANGE);
+    dp.WriteCell(outcome);
     dp.WriteFloat(pos[0]);
     dp.WriteFloat(pos[1]);
     dp.WriteFloat(pos[2]);
 }
 
-Action Timer_SpawnMinis(Handle timer, DataPack dp)
+/**
+ * Picks one outcome using the chance ConVars. Returns Outcome_Count for "nothing".
+ */
+Outcome RollOutcome()
+{
+    float total = 0.0;
+    for (int i = 0; i < view_as<int>(Outcome_Count); i++)
+        total += g_cvChance[i].FloatValue;
+    if (total <= 0.0) return Outcome_Count;
+
+    // Below 100 the leftover is "nothing"; above 100 the chances act as weights.
+    float roll = GetRandomFloat(0.0, total > 100.0 ? total : 100.0);
+    for (int i = 0; i < view_as<int>(Outcome_Count); i++)
+    {
+        float chance = g_cvChance[i].FloatValue;
+        if (chance > 0.0 && roll < chance) return view_as<Outcome>(i);
+        roll -= chance;
+    }
+    return Outcome_Count;
+}
+
+Action Timer_Birth(Handle timer, DataPack dp)
 {
     dp.Reset();
+    Outcome outcome = dp.ReadCell();
     float origin[3];
     origin[0] = dp.ReadFloat();
     origin[1] = dp.ReadFloat();
-    origin[2] = dp.ReadFloat();
+    origin[2] = dp.ReadFloat() + 10.0;
 
-    int count = g_cvMiniCount.IntValue;
-    if (count <= 0) return Plugin_Stop;
+    switch (outcome)
+    {
+        case Outcome_Common: SpawnCommonHorde(origin);
+        case Outcome_Witch:  SpawnLittleWitch(origin);
+        default:             SpawnLittleSpecial(g_iOutcomeClass[outcome], origin);
+    }
+    return Plugin_Stop;
+}
+
+void SpawnCommonHorde(const float origin[3])
+{
+    int min = g_cvCommonMin.IntValue;
+    int max = g_cvCommonMax.IntValue;
+    if (max < min) max = min;
+    int count = GetRandomInt(min, max);
+
     float step = 360.0 / float(count);
-
-    float ang[3];
     for (int i = 0; i < count; i++)
     {
         float pos[3];
         float rad = DegToRad(step * float(i));    // spread evenly in a circle so they don't overlap
         pos[0] = origin[0] + Cosine(rad) * 40.0;
         pos[1] = origin[1] + Sine(rad) * 40.0;
-        pos[2] = origin[2] + 10.0;
+        pos[2] = origin[2];
 
-        int mini = L4D2_SpawnSpecial(ZC_BOOMER, pos, ang);
-        DebugMsg("L4D2_SpawnSpecial returned %d", mini);
-
-        // Only touch the result if it really is a boomer bot
-        if (!IsBoomerBot(mini))
+        int common = CreateEntityByName("infected");
+        if (common == -1)
         {
-            DebugMsg("Index %d is not a boomer bot, skipping.", mini);
+            DebugMsg("Could not create common infected.");
             continue;
         }
-
-        g_bMini[mini] = true;
-
-        // The game finishes setting up a new special infected after the spawn call
-        // returns, so apply our changes a moment later or they get overwritten.
-        CreateTimer(0.1, Timer_ApplyMini, GetClientUserId(mini), TIMER_FLAG_NO_MAPCHANGE);
+        TeleportEntity(common, pos, NULL_VECTOR, NULL_VECTOR);
+        DispatchSpawn(common);
+        ActivateEntity(common);
+        CreateTimer(0.1, Timer_ScaleEntity, EntIndexToEntRef(common), TIMER_FLAG_NO_MAPCHANGE);
     }
+    DebugMsg("Spawned %d commons.", count);
+}
+
+void SpawnLittleWitch(const float origin[3])
+{
+    float ang[3];
+    ang[1] = GetRandomFloat(0.0, 360.0);
+    int witch = L4D2_SpawnWitch(origin, ang);
+    DebugMsg("L4D2_SpawnWitch returned %d", witch);
+    if (witch <= MaxClients || !IsValidEntity(witch)) return;
+
+    CreateTimer(0.1, Timer_ScaleEntity, EntIndexToEntRef(witch), TIMER_FLAG_NO_MAPCHANGE);
+}
+
+void SpawnLittleSpecial(int zombieClass, const float origin[3])
+{
+    float ang[3];
+    int special = L4D2_SpawnSpecial(zombieClass, origin, ang);
+    DebugMsg("L4D2_SpawnSpecial(%d) returned %d", zombieClass, special);
+
+    // Only touch the result if it really is the infected bot we asked for
+    if (!IsInfectedBot(special, zombieClass))
+    {
+        DebugMsg("Index %d is not a class %d bot, skipping.", special, zombieClass);
+        return;
+    }
+
+    g_bBorn[special] = true;
+
+    // The game finishes setting up a new special infected after the spawn call
+    // returns, so apply the scale a moment later or it gets overwritten.
+    CreateTimer(0.1, Timer_ScaleSpecial, GetClientUserId(special), TIMER_FLAG_NO_MAPCHANGE);
+}
+
+bool IsInfectedBot(int client, int zombieClass)
+{
+    return client > 0 && client <= MaxClients
+        && IsClientInGame(client)
+        && IsFakeClient(client)
+        && GetClientTeam(client) == TEAM_INFECTED
+        && GetEntProp(client, Prop_Send, "m_zombieClass") == zombieClass;
+}
+
+Action Timer_ScaleSpecial(Handle timer, int userid)
+{
+    int special = GetClientOfUserId(userid);
+    if (special <= 0 || !g_bBorn[special] || !IsClientInGame(special) || !IsPlayerAlive(special))
+        return Plugin_Stop;
+
+    SetEntPropFloat(special, Prop_Send, "m_flModelScale", g_cvScale.FloatValue);
+    DebugMsg("%N (client %d): scale %.2f", special, special, g_cvScale.FloatValue);
     return Plugin_Stop;
 }
 
-Action Timer_ApplyMini(Handle timer, int userid)
+Action Timer_ScaleEntity(Handle timer, int ref)
 {
-    int mini = GetClientOfUserId(userid);
-    if (!IsBoomerBot(mini) || !g_bMini[mini] || !IsPlayerAlive(mini)) return Plugin_Stop;
+    int entity = EntRefToEntIndex(ref);
+    if (entity == INVALID_ENT_REFERENCE) return Plugin_Stop;
 
-    int before = GetClientHealth(mini);
-    int hp = g_cvMiniHealth.IntValue;
-    SetEntityHealth(mini, hp);
-
-    float scale = g_cvMiniScale.FloatValue;
-    if (scale != 1.0)
-    {
-        SetEntPropFloat(mini, Prop_Send, "m_flModelScale", scale);
-    }
-
-    DebugMsg("%N (client %d): health %d -> %d, scale %.2f",
-        mini, mini, before, GetClientHealth(mini), scale);
-
-    // Check again a second later to see if anything overrides our health
-    if (g_cvDebug.BoolValue)
-    {
-        CreateTimer(1.0, Timer_DebugRecheck, userid, TIMER_FLAG_NO_MAPCHANGE);
-    }
-    return Plugin_Stop;
-}
-
-Action Timer_DebugRecheck(Handle timer, int userid)
-{
-    int mini = GetClientOfUserId(userid);
-    if (mini > 0 && IsClientInGame(mini) && IsPlayerAlive(mini))
-    {
-        DebugMsg("%N (client %d): health 1s later = %d", mini, mini, GetClientHealth(mini));
-    }
+    SetEntPropFloat(entity, Prop_Send, "m_flModelScale", g_cvScale.FloatValue);
     return Plugin_Stop;
 }
