@@ -22,9 +22,9 @@ There is no test suite. Testing happens in-game after `sm plugins reload l4d2_bo
 - The outcomes live in the `Outcome` enum, with parallel arrays for each one's name, zombie class and default chance. Its chance cvar, `l4d2_boomer_birth_chance_<name>`, is created in a loop. To add an outcome, extend the enum and all three arrays. There's deliberately no tank outcome.
 - `player_death` → if the victim is a boomer that wasn't itself born (and is a boomette, when `l4d2_boomer_birth_female_only` is 1), `RollOutcome` picks one outcome. Chances below a total of 100 leave room for "nothing"; above 100 they act as weights. A 0.2s `DataTimer` then carries the outcome and death position to `Timer_Birth`.
 - Commons are created with `CreateEntityByName("infected")` on a 40-unit circle. The witch uses `L4D2_SpawnWitch` and specials use `L4D2_SpawnSpecial`.
-- Scale is applied **0.1s after spawning**. The game finishes initializing a special infected after `L4D2_SpawnSpecial` returns, so a value set immediately gets overwritten. Always check the returned index with `IsInfectedBot` before modifying it.
+- Scale (and, with `l4d2_boomer_birth_scale_health`, health × scale) is applied **0.1s after spawning**. The game finishes initializing a special infected after `L4D2_SpawnSpecial` returns, so a value set immediately gets overwritten. Always check the returned index with `IsInfectedBot` before modifying it.
 - Born specials are tracked in `g_bBorn[client]` so they never give birth themselves. The flag is cleared on death and in `OnClientDisconnect`, because bot client slots get reused.
-- Scaling works on commons, the jockey and the witch, which is what `l4d_scale` (AlliedModders) does. It breaks the boomer model, so the boomer chance defaults to 0. Don't write `m_iMaxHealth`: an earlier version did, and the spawns ended up with huge health.
+- Scaling works on commons, the jockey and the witch, which is what `l4d_scale` (AlliedModders) does. It breaks the boomer model, so the boomer chance defaults to 0. Health is set through `SetEntityHealth` (specials) or `m_iHealth` (witch, commons). Don't write `m_iMaxHealth`: an earlier version did, and the spawns ended up with huge health.
 
 ## Conventions
 

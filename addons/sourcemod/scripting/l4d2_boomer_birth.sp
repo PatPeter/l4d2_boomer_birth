@@ -6,14 +6,15 @@
  *   - a horde of little common infected, or
  *   - a single little special infected (jockey, hunter, smoker, charger,
  *     spitter, witch or boomer). Never a tank.
- * Everything born is shrunk with m_flModelScale (default 1/3 size).
+ * Everything born is shrunk with m_flModelScale (default half size).
  *
  * Each outcome has a percent chance. If the chances add up to less than 100,
  * the remainder is the chance that nothing is born; if they add up to more,
  * they are treated as relative weights. Babies never give birth themselves.
  *
  * ConVars (saved in cfg/sourcemod/l4d2_boomer_birth.cfg):
- *   l4d2_boomer_birth_scale           "0.33"  Model scale for everything born
+ *   l4d2_boomer_birth_scale           "0.5"   Model scale for everything born
+ *   l4d2_boomer_birth_scale_health    "1"     1 = health is multiplied by the scale too
  *   l4d2_boomer_birth_chance_common   "35"    % chance of a horde of commons
  *   l4d2_boomer_birth_common_min      "4"     Fewest commons in a horde
  *   l4d2_boomer_birth_common_max      "8"     Most commons in a horde
@@ -82,6 +83,7 @@ bool g_bBorn[MAXPLAYERS + 1];
 
 ConVar g_cvChance[Outcome_Count];
 ConVar g_cvScale;
+ConVar g_cvScaleHealth;
 ConVar g_cvCommonMin;
 ConVar g_cvCommonMax;
 ConVar g_cvFemaleOnly;
@@ -92,15 +94,18 @@ public Plugin myinfo =
     name        = "L4D2 Boomer Birth",
     author      = "",
     description = "Boomers give birth to little infected on death",
-    version     = "0.7",
+    version     = "0.8",
     url         = ""
 };
 
 public void OnPluginStart()
 {
-    g_cvScale = CreateConVar("l4d2_boomer_birth_scale", "0.33",
+    g_cvScale = CreateConVar("l4d2_boomer_birth_scale", "0.5",
         "Model scale for everything a boomer gives birth to (1.0 = normal size).",
         FCVAR_NOTIFY, true, 0.05, true, 2.0);
+    g_cvScaleHealth = CreateConVar("l4d2_boomer_birth_scale_health", "1",
+        "1 = multiply the health of everything born by l4d2_boomer_birth_scale, 0 = keep normal health.",
+        FCVAR_NOTIFY, true, 0.0, true, 1.0);
 
     char name[64], desc[128];
     for (int i = 0; i < view_as<int>(Outcome_Count); i++)
@@ -301,8 +306,17 @@ Action Timer_ScaleSpecial(Handle timer, int userid)
     if (special <= 0 || !g_bBorn[special] || !IsClientInGame(special) || !IsPlayerAlive(special))
         return Plugin_Stop;
 
-    SetEntPropFloat(special, Prop_Send, "m_flModelScale", g_cvScale.FloatValue);
-    DebugMsg("%N (client %d): scale %.2f", special, special, g_cvScale.FloatValue);
+    float scale = g_cvScale.FloatValue;
+    SetEntPropFloat(special, Prop_Send, "m_flModelScale", scale);
+
+    // Health is set at the same point as the scale, after the game has
+    // finished its own setup. Don't touch m_iMaxHealth (it gave huge health).
+    int before = GetClientHealth(special);
+    if (g_cvScaleHealth.BoolValue)
+        SetEntityHealth(special, ScaledHealth(before, scale));
+
+    DebugMsg("%N (client %d): scale %.2f, spawned with %d HP (normal %d)",
+        special, special, scale, GetClientHealth(special), before);
     return Plugin_Stop;
 }
 
@@ -311,6 +325,22 @@ Action Timer_ScaleEntity(Handle timer, int ref)
     int entity = EntRefToEntIndex(ref);
     if (entity == INVALID_ENT_REFERENCE) return Plugin_Stop;
 
-    SetEntPropFloat(entity, Prop_Send, "m_flModelScale", g_cvScale.FloatValue);
+    float scale = g_cvScale.FloatValue;
+    SetEntPropFloat(entity, Prop_Send, "m_flModelScale", scale);
+
+    int before = GetEntProp(entity, Prop_Data, "m_iHealth");
+    if (g_cvScaleHealth.BoolValue)
+        SetEntProp(entity, Prop_Data, "m_iHealth", ScaledHealth(before, scale));
+
+    char classname[32];
+    GetEntityClassname(entity, classname, sizeof(classname));
+    DebugMsg("%s (entity %d): scale %.2f, spawned with %d HP (normal %d)",
+        classname, entity, scale, GetEntProp(entity, Prop_Data, "m_iHealth"), before);
     return Plugin_Stop;
+}
+
+int ScaledHealth(int health, float scale)
+{
+    int hp = RoundToCeil(float(health) * scale);
+    return hp < 1 ? 1 : hp;
 }

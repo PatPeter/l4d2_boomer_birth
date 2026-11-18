@@ -1,6 +1,6 @@
 # L4D2 Boomer Birth
 
-A SourceMod plugin for Left 4 Dead 2. When any boomer dies (bot or player, male or female unless `l4d2_boomer_birth_female_only` is 1), it gives birth to either a horde of little common infected or one little special infected. Everything it births is shrunk to 1/3 size by default. It never births a tank, and whatever it births never gives birth itself.
+A SourceMod plugin for Left 4 Dead 2. When any boomer dies (bot or player, male or female unless `l4d2_boomer_birth_female_only` is 1), it gives birth to either a horde of little common infected or one little special infected. Everything it births is shrunk to half size by default, and its health is scaled by the same amount. It never births a tank, and whatever it births never gives birth itself.
 
 Each possible birth has its own percent chance, and the plugin picks one per death:
 
@@ -24,7 +24,8 @@ On first load, the plugin creates `cfg/sourcemod/l4d2_boomer_birth.cfg` with the
 
 | ConVar | Default | Range | Description |
 |---|---|---|---|
-| `l4d2_boomer_birth_scale` | `0.33` | 0.05 – 2.0 | Model scale for everything born. 1.0 is normal size. |
+| `l4d2_boomer_birth_scale` | `0.5` | 0.05 – 2.0 | Model scale for everything born. 1.0 is normal size. |
+| `l4d2_boomer_birth_scale_health` | `1` | 0 – 1 | Set it to 1 to multiply the health of everything born by the scale, so at 0.5 a charger has half its normal health. At 0, health is left at the game default. |
 | `l4d2_boomer_birth_chance_common` | `35` | 0 – 100 | Percent chance of a horde of common infected. |
 | `l4d2_boomer_birth_common_min` | `4` | 1 – 30 | Fewest common infected in a horde. |
 | `l4d2_boomer_birth_common_max` | `8` | 1 – 30 | Most common infected in a horde. |
@@ -36,4 +37,4 @@ On first load, the plugin creates `cfg/sourcemod/l4d2_boomer_birth.cfg` with the
 | `l4d2_boomer_birth_chance_witch` | `5` | 0 – 100 | Percent chance of a witch. |
 | `l4d2_boomer_birth_chance_boomer` | `0` | 0 – 100 | Percent chance of a boomer. Off by default because scaling breaks the boomer model. |
 | `l4d2_boomer_birth_female_only` | `0` | 0 – 1 | Set it to 1 so only female boomers give birth. At 0, all boomers do. |
-| `l4d2_boomer_birth_debug` | `0` | 0 – 1 | Set it to 1 to print each birth to the server console. |
+| `l4d2_boomer_birth_debug` | `0` | 0 – 1 | Set it to 1 to print each birth to the server console, including the scale and HP each spawn starts with. |
