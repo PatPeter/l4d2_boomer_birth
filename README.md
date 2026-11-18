@@ -9,9 +9,8 @@ A SourceMod plugin for Left 4 Dead 2. When a female boomer dies, she splits into
 
 ## Installation
 
-1. Compile `l4d2_boomer_birth.sp` with `spcomp`.
-2. Copy `l4d2_boomer_birth.smx` to `addons/sourcemod/plugins/`.
-3. Restart the server or run `sm plugins load l4d2_boomer_birth`.
+1. Run `./build.sh` to compile the plugin and copy `l4d2_boomer_birth.smx` into the server's `addons/sourcemod/plugins/`. It uses `~/left4dead2/left4dead2/addons/sourcemod` unless you set `SERVER_SM=/path/to/addons/sourcemod`. Use `./build.sh --no-push` to compile into `build/` only.
+2. Restart the server or run `sm plugins load l4d2_boomer_birth`.
 
 On first load, the plugin creates `cfg/sourcemod/l4d2_boomer_birth.cfg` with the default settings.
 

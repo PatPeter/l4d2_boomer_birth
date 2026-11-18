@@ -8,14 +8,14 @@ A single-file SourceMod plugin (`l4d2_boomer_birth.sp`) for a Left 4 Dead 2 dedi
 
 ## Build
 
-There is no build script or test suite. Compile with the SourceMod compiler from the local L4D2 server install (it also provides `left4dhooks.inc`):
-
 ```sh
-cd /home/steam/left4dead2/left4dead2/addons/sourcemod/scripting
-./spcomp64 -i include /home/steam/Projects/boomer_birth/l4d2_boomer_birth.sp -o <out>/l4d2_boomer_birth.smx
+./build.sh --no-push   # compile only, into build/ (gitignored)
+./build.sh             # compile and install into the server's plugins/
 ```
 
-To deploy, put the `.smx` in `/home/steam/left4dead2/left4dead2/addons/sourcemod/plugins/`. Testing happens in-game: set `l4d2_boomer_birth_debug 1` to log spawn and health details to the server console.
+`build.sh` uses the SourceMod compiler and includes (including `left4dhooks.inc`) from the local L4D2 server at `~/left4dead2/left4dead2/addons/sourcemod`, which `SERVER_SM` overrides. It chooses `spcomp` or `spcomp64` to match `srcds_linux`; the server is currently 32-bit. A plain `./build.sh` installs into the live server, so use `--no-push` just to check that it compiles.
+
+There is no test suite. Testing happens in-game after `sm plugins reload l4d2_boomer_birth`: set `l4d2_boomer_birth_debug 1` to log spawn and health details to the server console.
 
 ## How it works
 
