@@ -12,7 +12,7 @@ Nothing is announced when a death births nothing or the spawn fails.
 
 Each possible birth has its own percent chance, and the plugin picks one per death:
 
-- If the chances add up to less than 100, the rest is the chance that nothing is born. With the defaults they add up to 79, so 21% of deaths produce nothing.
+- If the chances add up to less than 100, the rest is the chance that nothing is born. With the defaults they add up to 67, so 33% of deaths produce nothing.
 - If they add up to more than 100, they act as relative weights.
 - Setting every chance to 0 turns the plugin off.
 
@@ -39,7 +39,6 @@ On first load, the plugin creates `cfg/sourcemod/l4d2_boomer_birth.cfg` with the
 | `l4d2_boomer_birth_common_max` | `8` | 1 – 30 | Most common infected in a horde. |
 | `l4d2_boomer_birth_chance_jockey` | `15` | 0 – 100 | Percent chance of a jockey. |
 | `l4d2_boomer_birth_chance_hunter` | `12` | 0 – 100 | Percent chance of a hunter. |
-| `l4d2_boomer_birth_chance_smoker` | `12` | 0 – 100 | Percent chance of a smoker. |
 | `l4d2_boomer_birth_chance_witch` | `5` | 0 – 100 | Percent chance of a witch. |
 | `l4d2_boomer_birth_female_only` | `0` | 0 – 1 | Set it to 1 so only female boomers give birth. At 0, all boomers do. |
 | `l4d2_boomer_birth_announce` | `1` | 0 – 1 | Set it to 1 to announce each birth in chat. At 0, births are silent. |
@@ -53,3 +52,4 @@ These can't be born at all. They have no chance cvar and aren't in the roll.
 - **Boomer:** setting `m_flModelScale` on a boomer only scales its stomach, not its main model.
 - **Charger:** a charger born from a boomer is immortal.
 - **Spitter:** like the boomer, scaling only shrinks its stomach, not its main model.
+- **Smoker:** a scaled smoker's legs aren't connected to its body, and it spawns with too much health.

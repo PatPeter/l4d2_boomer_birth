@@ -4,8 +4,9 @@
  * When any boomer dies (bot or player; optionally only female boomers), it
  * "gives birth" to ONE of:
  *   - a horde of little common infected, or
- *   - a single little special infected (jockey, hunter, smoker or witch).
- * Tanks, chargers, boomers and spitters are never born (see "Not born" below).
+ *   - a single little special infected (jockey, hunter or witch).
+ * Tanks, chargers, boomers, spitters and smokers are never born (see "Not born"
+ * below).
  * Everything born is shrunk with m_flModelScale (default half size).
  * Each birth is announced in chat (l4d2_boomer_birth_announce), e.g. "The boomer birthed a hunter through
  * his bussy." or
@@ -23,7 +24,6 @@
  *   l4d2_boomer_birth_common_max      "8"     Most commons in a horde
  *   l4d2_boomer_birth_chance_jockey   "15"    % chance of a jockey
  *   l4d2_boomer_birth_chance_hunter   "12"    % chance of a hunter
- *   l4d2_boomer_birth_chance_smoker   "12"    % chance of a smoker
  *   l4d2_boomer_birth_chance_witch    "5"     % chance of a witch
  *   l4d2_boomer_birth_female_only     "0"     1 = only female boomers give birth
  *   l4d2_boomer_birth_announce        "1"     1 = announce each birth in chat
@@ -36,6 +36,8 @@
  *   - Charger: a charger born from a boomer is immortal.
  *   - Spitter: like the boomer, m_flModelScale only scales the spitter's
  *     stomach, not its main model.
+ *   - Smoker: a scaled smoker's legs aren't connected to its body, and it
+ *     spawns with too much health.
  *
  * Requires: left4dhooks
  */
@@ -52,38 +54,37 @@
 // Same colour scheme as l4d2_kf_perks: \x04 green, \x05 olive, \x01 default
 #define CHAT_TAG "\x04[Boomer Birth]\x01"
 
-#define ZC_SMOKER  1
 #define ZC_BOOMER  2
 #define ZC_HUNTER  3
 #define ZC_JOCKEY  5
 
 // Possible outcomes of a birth. Order is the order the roll walks through.
-// No tank, boomer, charger or spitter: scaling a boomer or spitter only shrinks
-// its stomach, and a charger born this way is immortal.
+// No tank, boomer, charger, spitter or smoker: scaling a boomer or spitter only
+// shrinks its stomach, a charger born this way is immortal, and a scaled smoker's
+// legs come apart from its body (and it has too much health).
 enum Outcome
 {
     Outcome_Common = 0,
     Outcome_Jockey,
     Outcome_Hunter,
-    Outcome_Smoker,
     Outcome_Witch,
     Outcome_Count
 }
 
 static const char g_sOutcomeName[Outcome_Count][] =
 {
-    "common", "jockey", "hunter", "smoker", "witch"
+    "common", "jockey", "hunter", "witch"
 };
 
 // zombieClass for outcomes spawned with L4D2_SpawnSpecial (0 = not a special)
 static const int g_iOutcomeClass[Outcome_Count] =
 {
-    0, ZC_JOCKEY, ZC_HUNTER, ZC_SMOKER, 0
+    0, ZC_JOCKEY, ZC_HUNTER, 0
 };
 
 static const char g_sChanceDefault[Outcome_Count][] =
 {
-    "35", "15", "12", "12", "5"
+    "35", "15", "12", "5"
 };
 
 // Specials this plugin spawned; they never give birth
@@ -103,7 +104,7 @@ public Plugin myinfo =
     name        = "L4D2 Boomer Birth",
     author      = "",
     description = "Boomers give birth to little infected on death",
-    version     = "1.0",
+    version     = "1.1",
     url         = ""
 };
 
