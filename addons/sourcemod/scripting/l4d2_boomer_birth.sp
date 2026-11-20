@@ -4,11 +4,13 @@
  * When any boomer dies (bot or player; optionally only female boomers), it
  * "gives birth" to ONE of:
  *   - a horde of little common infected, or
- *   - a single little special infected (jockey, hunter or witch).
+ *   - a single little jockey or witch.
+ * Only the jockey, the witch and commons scale down properly (confirmed in
+ * game), so they are the only outcomes.
  * Tanks, chargers, boomers, spitters and smokers are never born (see "Not born"
  * below).
  * Everything born is shrunk with m_flModelScale (default half size).
- * Each birth is announced in chat (l4d2_boomer_birth_announce), e.g. "The boomer birthed a hunter through
+ * Each birth is announced in chat (l4d2_boomer_birth_announce), e.g. "The boomer birthed a jockey through
  * his bussy." or
  * "The boomette aborted 6 commons!".
  *
@@ -19,12 +21,12 @@
  * ConVars (saved in cfg/sourcemod/l4d2_boomer_birth.cfg):
  *   l4d2_boomer_birth_scale           "0.5"   Model scale for everything born
  *   l4d2_boomer_birth_scale_health    "1"     1 = health is multiplied by the scale too
- *   l4d2_boomer_birth_chance_common   "35"    % chance of a horde of commons
- *   l4d2_boomer_birth_common_min      "4"     Fewest commons in a horde
- *   l4d2_boomer_birth_common_max      "8"     Most commons in a horde
- *   l4d2_boomer_birth_chance_jockey   "15"    % chance of a jockey
- *   l4d2_boomer_birth_chance_hunter   "12"    % chance of a hunter
- *   l4d2_boomer_birth_chance_witch    "5"     % chance of a witch
+ *   l4d2_boomer_birth_chance_common   "60"    % chance of a horde of commons
+ *   l4d2_boomer_birth_common_min      "5"     Fewest commons in a horde
+ *   l4d2_boomer_birth_common_max      "30"    Most commons in a horde (30 is the
+ *                                             director's z_mob_spawn_max_size default)
+ *   l4d2_boomer_birth_chance_jockey   "30"    % chance of a jockey
+ *   l4d2_boomer_birth_chance_witch    "10"    % chance of a witch
  *   l4d2_boomer_birth_female_only     "0"     1 = only female boomers give birth
  *   l4d2_boomer_birth_announce        "1"     1 = announce each birth in chat
  *   l4d2_boomer_birth_debug           "0"     1 = print births to the server console
@@ -38,6 +40,7 @@
  *     stomach, not its main model.
  *   - Smoker: a scaled smoker's legs aren't connected to its body, and it
  *     spawns with too much health.
+ *   - Hunter: doesn't scale down properly (confirmed in game).
  *
  * Requires: left4dhooks
  */
@@ -55,36 +58,35 @@
 #define CHAT_TAG "\x04[Boomer Birth]\x01"
 
 #define ZC_BOOMER  2
-#define ZC_HUNTER  3
 #define ZC_JOCKEY  5
 
 // Possible outcomes of a birth. Order is the order the roll walks through.
-// No tank, boomer, charger, spitter or smoker: scaling a boomer or spitter only
-// shrinks its stomach, a charger born this way is immortal, and a scaled smoker's
-// legs come apart from its body (and it has too much health).
+// Only commons, the jockey and the witch scale down properly (confirmed in game).
+// No tank, boomer, charger, spitter, smoker or hunter: scaling a boomer or spitter
+// only shrinks its stomach, a charger born this way is immortal, a scaled smoker's
+// legs come apart from its body, and a hunter doesn't scale properly either.
 enum Outcome
 {
     Outcome_Common = 0,
     Outcome_Jockey,
-    Outcome_Hunter,
     Outcome_Witch,
     Outcome_Count
 }
 
 static const char g_sOutcomeName[Outcome_Count][] =
 {
-    "common", "jockey", "hunter", "witch"
+    "common", "jockey", "witch"
 };
 
 // zombieClass for outcomes spawned with L4D2_SpawnSpecial (0 = not a special)
 static const int g_iOutcomeClass[Outcome_Count] =
 {
-    0, ZC_JOCKEY, ZC_HUNTER, 0
+    0, ZC_JOCKEY, 0
 };
 
 static const char g_sChanceDefault[Outcome_Count][] =
 {
-    "35", "15", "12", "5"
+    "60", "30", "10"
 };
 
 // Specials this plugin spawned; they never give birth
@@ -104,7 +106,7 @@ public Plugin myinfo =
     name        = "L4D2 Boomer Birth",
     author      = "",
     description = "Boomers give birth to little infected on death",
-    version     = "1.1",
+    version     = "1.2",
     url         = ""
 };
 
@@ -128,11 +130,11 @@ public void OnPluginStart()
         g_cvChance[i] = CreateConVar(name, g_sChanceDefault[i], desc, FCVAR_NOTIFY, true, 0.0, true, 100.0);
     }
 
-    g_cvCommonMin = CreateConVar("l4d2_boomer_birth_common_min", "4",
+    g_cvCommonMin = CreateConVar("l4d2_boomer_birth_common_min", "5",
         "Fewest common infected in a birthed horde.",
         FCVAR_NOTIFY, true, 1.0, true, 30.0);
-    g_cvCommonMax = CreateConVar("l4d2_boomer_birth_common_max", "8",
-        "Most common infected in a birthed horde.",
+    g_cvCommonMax = CreateConVar("l4d2_boomer_birth_common_max", "30",
+        "Most common infected in a birthed horde (30 = a full AI director mob).",
         FCVAR_NOTIFY, true, 1.0, true, 30.0);
     g_cvFemaleOnly = CreateConVar("l4d2_boomer_birth_female_only", "0",
         "1 = only female boomers give birth, 0 = all boomers do.",
@@ -258,7 +260,7 @@ bool IsBoomette(int client)
     return StrContains(model, "boomette", false) != -1;
 }
 
-// "The boomer birthed a hunter through his bussy." / "The boomette aborted a hunter!"
+// "The boomer birthed a jockey through his bussy." / "The boomette aborted a jockey!"
 void AnnounceSpecial(bool female, Outcome outcome)
 {
     if (!g_cvAnnounce.BoolValue) return;
