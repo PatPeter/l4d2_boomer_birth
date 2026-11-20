@@ -28,6 +28,9 @@
  *   l4d2_boomer_birth_chance_jockey   "30"    % chance of a jockey
  *   l4d2_boomer_birth_chance_witch    "10"    % chance of a witch
  *   l4d2_boomer_birth_female_only     "0"     1 = only female boomers give birth
+ *   l4d2_boomer_birth_gametypes       "0"     Game types the plugin runs in. 0 = all,
+ *                                             otherwise add up: 1 coop (incl. realism),
+ *                                             2 versus, 4 survival, 8 scavenge
  *   l4d2_boomer_birth_announce        "1"     1 = announce each birth in chat
  *   l4d2_boomer_birth_debug           "0"     1 = print births to the server console
  *
@@ -98,6 +101,7 @@ ConVar g_cvScaleHealth;
 ConVar g_cvCommonMin;
 ConVar g_cvCommonMax;
 ConVar g_cvFemaleOnly;
+ConVar g_cvGameTypes;
 ConVar g_cvAnnounce;
 ConVar g_cvDebug;
 
@@ -106,7 +110,7 @@ public Plugin myinfo =
     name        = "L4D2 Boomer Birth",
     author      = "",
     description = "Boomers give birth to little infected on death",
-    version     = "1.2",
+    version     = "1.3",
     url         = ""
 };
 
@@ -136,6 +140,9 @@ public void OnPluginStart()
     g_cvCommonMax = CreateConVar("l4d2_boomer_birth_common_max", "30",
         "Most common infected in a birthed horde (30 = a full AI director mob).",
         FCVAR_NOTIFY, true, 1.0, true, 30.0);
+    g_cvGameTypes = CreateConVar("l4d2_boomer_birth_gametypes", "0",
+        "Game types to run in. 0 = all. Otherwise add up: 1 = coop (incl. realism), 2 = versus, 4 = survival, 8 = scavenge.",
+        FCVAR_NOTIFY, true, 0.0, true, 15.0);
     g_cvFemaleOnly = CreateConVar("l4d2_boomer_birth_female_only", "0",
         "1 = only female boomers give birth, 0 = all boomers do.",
         FCVAR_NOTIFY, true, 0.0, true, 1.0);
@@ -179,6 +186,12 @@ void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
 
     // Every boomer gives birth, bot or player; optionally only female ones
     if (GetEntProp(victim, Prop_Send, "m_zombieClass") != ZC_BOOMER) return;
+
+    if (!IsAllowedGameType())
+    {
+        DebugMsg("%N died, but this game type (%d) is disabled.", victim, L4D_GetGameModeType());
+        return;
+    }
 
     bool female = IsBoomette(victim);
     if (g_cvFemaleOnly.BoolValue && !female) return;
@@ -251,6 +264,18 @@ Action Timer_Birth(Handle timer, DataPack dp)
         }
     }
     return Plugin_Stop;
+}
+
+/**
+ * True if l4d2_boomer_birth_gametypes allows the current game type.
+ * Uses left4dhooks' base type (GAMEMODE_COOP/VERSUS/SURVIVAL/SCAVENGE), so
+ * realism and mutations count as the type they're built on.
+ */
+bool IsAllowedGameType()
+{
+    int allowed = g_cvGameTypes.IntValue;
+    if (allowed == 0) return true;
+    return (L4D_GetGameModeType() & allowed) != 0;
 }
 
 bool IsBoomette(int client)

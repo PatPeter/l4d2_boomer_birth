@@ -40,6 +40,7 @@ On first load, the plugin creates `cfg/sourcemod/l4d2_boomer_birth.cfg` with the
 | `l4d2_boomer_birth_chance_jockey` | `30` | 0 – 100 | Percent chance of a jockey. |
 | `l4d2_boomer_birth_chance_witch` | `10` | 0 – 100 | Percent chance of a witch. |
 | `l4d2_boomer_birth_female_only` | `0` | 0 – 1 | Set it to 1 so only female boomers give birth. At 0, all boomers do. |
+| `l4d2_boomer_birth_gametypes` | `0` | 0 – 15 | Game types the plugin runs in. 0 means all of them. Otherwise add up the ones you want: 1 = coop (including realism), 2 = versus, 4 = survival, 8 = scavenge. For example, 3 is coop and versus only. Mutations count as the game type they're built on. |
 | `l4d2_boomer_birth_announce` | `1` | 0 – 1 | Set it to 1 to announce each birth in chat. At 0, births are silent. |
 | `l4d2_boomer_birth_debug` | `0` | 0 – 1 | Set it to 1 to print each birth to the server console, including the scale and HP each spawn starts with. |
 
