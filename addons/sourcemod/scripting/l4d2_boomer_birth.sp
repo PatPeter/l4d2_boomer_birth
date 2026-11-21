@@ -14,9 +14,10 @@
  * his bussy." or
  * "The boomette aborted 6 commons!".
  *
- * Each outcome has a percent chance. If the chances add up to less than 100,
- * the remainder is the chance that nothing is born; if they add up to more,
- * they are treated as relative weights. Babies never give birth themselves.
+ * Each outcome, and "nothing", has a percent chance. They don't have to add up
+ * to 100: if they add up to less, the remainder is also nothing; if they add up
+ * to more, they are treated as relative weights. Babies never give birth
+ * themselves.
  *
  * ConVars (saved in cfg/sourcemod/l4d2_boomer_birth.cfg):
  *   l4d2_boomer_birth_scale           "0.5"   Model scale for everything born
@@ -27,6 +28,7 @@
  *                                             director's z_mob_spawn_max_size default)
  *   l4d2_boomer_birth_chance_jockey   "30"    % chance of a jockey
  *   l4d2_boomer_birth_chance_witch    "10"    % chance of a witch
+ *   l4d2_boomer_birth_chance_nothing  "0"     % chance nothing is born
  *   l4d2_boomer_birth_female_only     "0"     1 = only female boomers give birth
  *   l4d2_boomer_birth_gametypes       "0"     Game types the plugin runs in. 0 = all,
  *                                             otherwise add up: 1 coop (incl. realism),
@@ -96,6 +98,7 @@ static const char g_sChanceDefault[Outcome_Count][] =
 bool g_bBorn[MAXPLAYERS + 1];
 
 ConVar g_cvChance[Outcome_Count];
+ConVar g_cvChanceNothing;
 ConVar g_cvScale;
 ConVar g_cvScaleHealth;
 ConVar g_cvCommonMin;
@@ -110,7 +113,7 @@ public Plugin myinfo =
     name        = "L4D2 Boomer Birth",
     author      = "",
     description = "Boomers give birth to little infected on death",
-    version     = "1.3",
+    version     = "1.4",
     url         = ""
 };
 
@@ -133,6 +136,9 @@ public void OnPluginStart()
             FormatEx(desc, sizeof(desc), "Percent chance a dead boomer births a little %s.", g_sOutcomeName[i]);
         g_cvChance[i] = CreateConVar(name, g_sChanceDefault[i], desc, FCVAR_NOTIFY, true, 0.0, true, 100.0);
     }
+    g_cvChanceNothing = CreateConVar("l4d2_boomer_birth_chance_nothing", "0",
+        "Percent chance a dead boomer births nothing. Chances don't need to add up to 100.",
+        FCVAR_NOTIFY, true, 0.0, true, 100.0);
 
     g_cvCommonMin = CreateConVar("l4d2_boomer_birth_common_min", "5",
         "Fewest common infected in a birthed horde.",
@@ -225,8 +231,10 @@ Outcome RollOutcome()
     for (int i = 0; i < view_as<int>(Outcome_Count); i++)
         total += g_cvChance[i].FloatValue;
     if (total <= 0.0) return Outcome_Count;
+    total += g_cvChanceNothing.FloatValue;
 
-    // Below 100 the leftover is "nothing"; above 100 the chances act as weights.
+    // "Nothing" takes up the end of the range, after every outcome: below 100
+    // the leftover is also nothing; above 100 all chances act as weights.
     float roll = GetRandomFloat(0.0, total > 100.0 ? total : 100.0);
     for (int i = 0; i < view_as<int>(Outcome_Count); i++)
     {

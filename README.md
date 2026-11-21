@@ -10,11 +10,11 @@ Every birth is announced in chat, in the same style as the Killing Floor perks p
 
 Nothing is announced when a death births nothing or the spawn fails.
 
-Each possible birth has its own percent chance, and the plugin picks one per death:
+Each possible birth has its own percent chance, and so does nothing being born (`l4d2_boomer_birth_chance_nothing`). The plugin picks one per death. The chances don't have to add up to 100:
 
-- If the chances add up to less than 100, the rest is the chance that nothing is born. With the defaults (60 commons, 30 jockey, 10 witch) they add up to exactly 100, so every death births something.
-- If they add up to more than 100, they act as relative weights.
-- Setting every chance to 0 turns the plugin off.
+- If they add up to less than 100, the rest is also the chance that nothing is born. With the defaults (60 commons, 30 jockey, 10 witch, 0 nothing) they add up to exactly 100, so every death births something.
+- If they add up to more than 100, they act as relative weights. For example, 60/30/10 with 25 nothing gives nothing 25 out of 125, or 20%.
+- Setting every birth chance to 0 turns the plugin off.
 
 ## Requirements
 
@@ -39,6 +39,7 @@ On first load, the plugin creates `cfg/sourcemod/l4d2_boomer_birth.cfg` with the
 | `l4d2_boomer_birth_common_max` | `30` | 1 – 30 | Most common infected in a horde. The default of 30 matches a full AI Director mob (`z_mob_spawn_max_size`). |
 | `l4d2_boomer_birth_chance_jockey` | `30` | 0 – 100 | Percent chance of a jockey. |
 | `l4d2_boomer_birth_chance_witch` | `10` | 0 – 100 | Percent chance of a witch. |
+| `l4d2_boomer_birth_chance_nothing` | `0` | 0 – 100 | Percent chance nothing is born. Works as a weight like the others when the chances add up to more than 100. |
 | `l4d2_boomer_birth_female_only` | `0` | 0 – 1 | Set it to 1 so only female boomers give birth. At 0, all boomers do. |
 | `l4d2_boomer_birth_gametypes` | `0` | 0 – 15 | Game types the plugin runs in. 0 means all of them. Otherwise add up the ones you want: 1 = coop (including realism), 2 = versus, 4 = survival, 8 = scavenge. For example, 3 is coop and versus only. Mutations count as the game type they're built on. |
 | `l4d2_boomer_birth_announce` | `1` | 0 – 1 | Set it to 1 to announce each birth in chat. At 0, births are silent. |
