@@ -22,13 +22,13 @@
  * ConVars (saved in cfg/sourcemod/l4d2_boomer_birth.cfg):
  *   l4d2_boomer_birth_scale           "0.5"   Model scale for everything born
  *   l4d2_boomer_birth_scale_health    "1"     1 = health is multiplied by the scale too
- *   l4d2_boomer_birth_chance_common   "60"    % chance of a horde of commons
+ *   l4d2_boomer_birth_chance_common   "50"    % chance of a horde of commons
  *   l4d2_boomer_birth_common_min      "5"     Fewest commons in a horde
  *   l4d2_boomer_birth_common_max      "30"    Most commons in a horde (30 is the
  *                                             director's z_mob_spawn_max_size default)
  *   l4d2_boomer_birth_chance_jockey   "30"    % chance of a jockey
  *   l4d2_boomer_birth_chance_witch    "10"    % chance of a witch
- *   l4d2_boomer_birth_chance_nothing  "0"     % chance nothing is born
+ *   l4d2_boomer_birth_chance_nothing  "10"    % chance nothing is born
  *   l4d2_boomer_birth_female_only     "0"     1 = only female boomers give birth
  *   l4d2_boomer_birth_gametypes       "0"     Game types the plugin runs in. 0 = all,
  *                                             otherwise add up: 1 coop (incl. realism),
@@ -91,7 +91,7 @@ static const int g_iOutcomeClass[Outcome_Count] =
 
 static const char g_sChanceDefault[Outcome_Count][] =
 {
-    "60", "30", "10"
+    "50", "30", "10"
 };
 
 // Specials this plugin spawned; they never give birth
@@ -113,7 +113,7 @@ public Plugin myinfo =
     name        = "L4D2 Boomer Birth",
     author      = "",
     description = "Boomers give birth to little infected on death",
-    version     = "1.4",
+    version     = "1.5",
     url         = ""
 };
 
@@ -136,7 +136,7 @@ public void OnPluginStart()
             FormatEx(desc, sizeof(desc), "Percent chance a dead boomer births a little %s.", g_sOutcomeName[i]);
         g_cvChance[i] = CreateConVar(name, g_sChanceDefault[i], desc, FCVAR_NOTIFY, true, 0.0, true, 100.0);
     }
-    g_cvChanceNothing = CreateConVar("l4d2_boomer_birth_chance_nothing", "0",
+    g_cvChanceNothing = CreateConVar("l4d2_boomer_birth_chance_nothing", "10",
         "Percent chance a dead boomer births nothing. Chances don't need to add up to 100.",
         FCVAR_NOTIFY, true, 0.0, true, 100.0);
 
