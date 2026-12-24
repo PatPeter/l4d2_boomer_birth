@@ -24,7 +24,7 @@ Each possible birth has its own percent chance, and so does nothing being born (
 ## Installation
 
 1. Run `./build.sh` to compile the plugin and copy `l4d2_boomer_birth.smx` into the server's `addons/sourcemod/plugins/`. It uses `~/left4dead2/left4dead2/addons/sourcemod` unless you set `SERVER_SM=/path/to/addons/sourcemod`. Use `./build.sh --no-push` to compile into this project's `addons/sourcemod/plugins/` without installing.
-2. Restart the server or run `sm plugins load l4d2_boomer_birth`.
+2. The first time, run `sm plugins load l4d2_boomer_birth` or change map. After that, `./build.sh` reloads the plugin itself (`--no-reload` skips that).
 
 On first load, the plugin creates `cfg/sourcemod/l4d2_boomer_birth.cfg` with the default settings.
 
